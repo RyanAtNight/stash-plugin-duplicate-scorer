@@ -2,6 +2,7 @@
   "name": "stash-duplicate-scorer",
   "version": "1.0.0",
   "private": true,
+  "license": "AGPL-3.0-only",
   "type": "module",
   "description": "Score-based duplicate scene detector for Stash with auto-merge.",
   "scripts": {

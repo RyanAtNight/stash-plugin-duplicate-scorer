@@ -2,6 +2,10 @@
 
 Stash plugin that finds duplicate scenes, scores them with weighted quality factors, tags losers, and can merge metadata/history into the winner before delete.
 
+## License
+
+Copyright (C) 2026 RyanAtNight. Licensed under the GNU Affero General Public License version 3. See [COPYING](COPYING) for the full terms.
+
 ## Development layout
 
 Source of truth lives in this repo:
