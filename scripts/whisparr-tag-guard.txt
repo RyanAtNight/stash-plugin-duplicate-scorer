@@ -1,0 +1,10 @@
+    # DuplicateScorer tag changes do not change Whisparr metadata.
+    hook_input = hook.get("input") or {}
+    hook_fields = set(hook.get("inputFields") or [])
+    if (hook.get("type") == "Scene.Update.Post"
+            and isinstance(hook_input, dict)
+            and hook_input.get("clientMutationId") == "DuplicateScorer:tag-only"
+            and "tag_ids" in hook_fields
+            and hook_fields <= {"ids", "id", "tag_ids", "clientMutationId"}):
+        log.info("Skipping DuplicateScorer tag-only update.")
+        return

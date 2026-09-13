@@ -1,0 +1,93 @@
+name: DuplicateScorer
+description: >
+  Score-based duplicate scene detector. Finds duplicates via phash or metadata matching,
+  scores each copy using weighted factors (bitrate/megapixel, codec, file size, frame rate,
+  duration), and auto-merges metadata and play/o history into the best copy before deletion.
+version: 1.0.0
+url: https://github.com/RyanAtNight/stash-plugin-duplicate-scorer
+
+exec:
+  - python
+  - "{pluginDir}/duplicate_scorer.py"
+interface: raw
+
+ui:
+  javascript:
+    - DuplicateScorer.js
+  css:
+    - DuplicateScorer.css
+  assets:
+    /: assets
+
+settings:
+  weightBitratePerMP:
+    displayName: "Weight: Bitrate per Megapixel at 30 FPS"
+    description: "Quality per pixel normalized to 30 FPS, so higher-FPS files need proportionally more bitrate (0-100)"
+    type: NUMBER
+  weightCodec:
+    displayName: "Weight: Codec"
+    description: "Compression-efficiency preference used as a modest tiebreaker versus measured bitrate density, with extra HEVC credit at higher resolutions (0-100)"
+    type: NUMBER
+  weightResolution:
+    displayName: "Weight: Resolution"
+    description: "Group-aware 4K bonus: none for 720p vs 1080p, strong for 2160p vs sub-1080p, small for 2160p vs 1080p (0-100)"
+    type: NUMBER
+  weightFrameRate:
+    displayName: "Weight: Frame Rate"
+    description: "Strong group-aware 60 fps vs 30 fps bonus, with normal higher-fps preference otherwise (0-100)"
+    type: NUMBER
+  weightDuration:
+    displayName: "Weight: Duration"
+    description: "Longer version preferred (0-100)"
+    type: NUMBER
+  preferred1080pMinBitrateDensity:
+    displayName: "Preferred 1080p Minimum Bitrate Density"
+    description: "When 4K is present, prefer the best 1080p copy at or above this Mbps/megapixel-at-30-FPS quality floor. Default 3.5; set to 0 to disable."
+    type: NUMBER
+  phashDistance:
+    displayName: "Phash Distance"
+    description: "Perceptual hash match distance: 0=exact, 1=high, 2=medium, 3=low"
+    type: NUMBER
+  durationDiffSeconds:
+    displayName: "Duration Diff (phash mode)"
+    description: "Max duration difference in seconds for phash duplicate groups"
+    type: NUMBER
+  metadataDurationThreshold:
+    displayName: "Duration Threshold (metadata mode)"
+    description: "Max duration difference in seconds for metadata-based matching"
+    type: NUMBER
+  minTitleLength:
+    displayName: "Min Title Length (metadata mode)"
+    description: "Minimum title length to consider for metadata matching"
+    type: NUMBER
+
+tasks:
+  - name: "Scan Duplicates (phash)"
+    description: "Find duplicates via perceptual hash, score them, tag losers with DupScorer:Delete"
+    defaultArgs:
+      mode: scan_phash
+
+  - name: "Scan Duplicates (metadata)"
+    description: "Find duplicates by title+date+duration match, score them, tag losers"
+    defaultArgs:
+      mode: scan_metadata
+
+  - name: "Merge & Delete Tagged"
+    description: "Merge metadata and play/o history from DupScorer:Delete scenes into winners, then delete"
+    defaultArgs:
+      mode: merge_delete
+
+  - name: "Clear All Tags"
+    description: "Remove DupScorer:Delete tag from all scenes"
+    defaultArgs:
+      mode: clear_tags
+
+  - name: "Dry Run Report"
+    description: "Score duplicates and log results without tagging or deleting anything"
+    defaultArgs:
+      mode: dry_run
+
+  - name: "Dry Run Report (metadata)"
+    description: "Preview title+date+duration duplicates without changing tags or the saved merge plan"
+    defaultArgs:
+      mode: dry_run_metadata

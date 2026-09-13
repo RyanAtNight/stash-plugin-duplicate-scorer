@@ -1,0 +1,10 @@
+__pycache__/
+*.pyc
+*.pyo
+*.log
+*.zip
+.DS_Store
+node_modules/
+# Generated at runtime by Dry Run / scan tasks in the installed plugin dir.
+# Keep the folder in git via assets/.gitkeep if needed; ignore local results.
+assets/results.json

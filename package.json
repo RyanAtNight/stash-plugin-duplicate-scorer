@@ -1,0 +1,12 @@
+{
+  "name": "stash-duplicate-scorer",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Score-based duplicate scene detector for Stash with auto-merge.",
+  "scripts": {
+    "test": "python -m unittest test_duplicate_scorer.py -v && node --test test_duplicate_scorer_ui.cjs",
+    "check": "python -m py_compile duplicate_scorer.py && npm test",
+    "deploy:local": "node scripts/deploy-local.mjs"
+  }
+}
