@@ -8,24 +8,20 @@ Copyright (C) 2026 RyanAtNight. Licensed under the GNU Affero General Public Lic
 
 ## Development layout
 
-Source of truth lives in this repo:
+Clone or fork this repository into any directory. The checkout is the development source of truth; run the commands below from its root.
+
+The runtime-only install (no package-manager `manifest`) is separate from the checkout, under the configured Stash directory:
 
 ```text
-%USERPROFILE%\Projects\stash-duplicate-scorer
-```
-
-Runtime-only install (no package-manager `manifest`) is deployed to:
-
-```text
-%USERPROFILE%\stash-config\plugins\DuplicateScorer\
+plugins/DuplicateScorer/
 ├── DuplicateScorer.yml
 ├── duplicate_scorer.py
 ├── DuplicateScorer.js
 ├── DuplicateScorer.css
-└── assets\                 # created on deploy; results.json written by tasks
+└── assets/                 # created on deploy; results.json written by tasks
 ```
 
-This matches the Plugin Manager Enhanced pattern: develop under `Projects`, copy only runtime files into the authoritative Stash plugins directory, then `reloadPlugins`.
+Copy only runtime files into the target Stash plugins directory, then reload plugins. Keep repository file references relative so the checkout remains portable.
 
 ## Commands
 
@@ -39,14 +35,16 @@ npm run deploy:local
 
 `deploy:local`:
 
-1. Copies the four runtime plugin files into `stash-config/plugins/DuplicateScorer`
+1. Copies the four runtime plugin files into `plugins/DuplicateScorer` under the configured Stash directory
 2. Ensures `assets/` exists and preserves any existing `results.json`
 3. Removes a leftover package-managed copy under `plugins/local/DuplicateScorer` if present
 4. Calls Stash `reloadPlugins`
 5. Confirms the plugin is loaded (re-enables if needed)
 6. Shows a Windows toast on success
 
-Override paths with `STASH_CONFIG_DIR` / `STASH_URL` when needed.
+Set `STASH_CONFIG_DIR` to your Stash configuration directory and `STASH_URL` to your Stash server URL before deploying. The script reads `api_key` from `config.yml` in that directory. If unset, these options default to a `stash-config` directory under the current user home and `http://localhost:9999`; override them to match your installation.
+
+Development checks require Node.js/npm and Python available as `python`. The `deploy.sh` wrapper requires Bash. The deploy script currently invokes `powershell.exe` for its Windows toast and reports a notification failure when it is unavailable, even if deployment succeeded. On other platforms, copy the four runtime files listed above into the target plugin directory, create `assets/` if needed, and reload plugins through Stash. A running Stash instance is only needed for deployment and runtime verification.
 
 ## Reviewing duplicates
 
@@ -56,7 +54,7 @@ connection fails, use **Check task again** to resume checking without starting a
 Returning to the page also resumes a task started there in the same browser tab.
 Scans reserve the last part of progress for applying tags and saving the report.
 Scene-update hooks in other plugins can make tagging take several minutes.
-For the local Whisparr Update plugin, run `node scripts/install-whisparr-tag-guard.mjs`
+If your Stash installation uses the Whisparr Update plugin, run `node scripts/install-whisparr-tag-guard.mjs`
 to install the targeted tag-only guard. It backs up the existing script and skips
 Whisparr network requests only for marked DuplicateScorer tag changes. Normal
 scene edits and merges still run the hook. Reapply after updating Whisparr Update;

@@ -11,7 +11,7 @@ DuplicateScorer.yml      -- Stash plugin manifest (tasks, settings)
 duplicate_scorer.py      -- All plugin logic (single file)
 DuplicateScorer.js       -- Plugin UI page
 DuplicateScorer.css      -- UI styling
-scripts/deploy-local.mjs -- Runtime-only deploy into stash-config/plugins
+scripts/deploy-local.mjs -- Runtime-only deploy into the configured Stash plugins directory
 deploy.sh                -- Thin wrapper around npm run deploy:local
 test_duplicate_scorer.py -- unittest helpers for scoring
 ```
@@ -20,9 +20,11 @@ test_duplicate_scorer.py -- unittest helpers for scoring
 
 ## Source vs runtime
 
-- **Dev source of truth:** `%USERPROFILE%\Projects\stash-duplicate-scorer`
-- **Runtime-only install:** `%USERPROFILE%\stash-config\plugins\DuplicateScorer`
-- No package-manager `manifest` on the runtime install (same model as Plugin Manager Enhanced).
+- **Dev source of truth:** this repository checkout, in any directory.
+- **Runtime-only install:** `plugins/DuplicateScorer` under the configured Stash directory, separate from the checkout.
+- No package-manager `manifest` on the runtime install.
+- Use repository-relative file references rather than machine-specific absolute paths.
+- See [README.md](README.md#commands) for environment configuration and deployment requirements.
 
 ## Installation / Deployment
 
@@ -34,14 +36,14 @@ npm run deploy:local
 
 The deploy script:
 
-1. Copies `DuplicateScorer.yml`, `duplicate_scorer.py`, `DuplicateScorer.js`, `DuplicateScorer.css` into `stash-config/plugins/DuplicateScorer`
+1. Copies `DuplicateScorer.yml`, `duplicate_scorer.py`, `DuplicateScorer.js`, `DuplicateScorer.css` into `plugins/DuplicateScorer` under the configured Stash directory
 2. Ensures `assets/` exists and preserves any existing `results.json`
 3. Removes leftover `plugins/local/DuplicateScorer` if present
 4. Calls `reloadPlugins`
 5. Confirms the plugin loaded (re-enables if needed)
 6. Emits a Windows toast on success
 
-**After code changes:** Re-run `npm run deploy:local`.
+**After runtime code changes:** Re-run `npm run deploy:local` when a configured Stash test environment is available; otherwise report runtime verification as unavailable.
 
 ## How It Works
 
@@ -66,7 +68,7 @@ Each factor is ratio-normalized within the duplicate group (`value / max`), mult
 - **Backend:** Python, uses `stashapi` library (bundled with Stash community plugins)
 - **API:** Stash GraphQL (findDuplicateScenes, sceneMerge, sceneUpdate, etc.)
 - **UI:** PluginApi page at `/plugin/DuplicateScorer` reading `assets/results.json`
-- **Installed to:** `%USERPROFILE%\stash-config\plugins\DuplicateScorer\`
+- **Installed to:** `plugins/DuplicateScorer` under the configured Stash directory.
 
 ## Key API Patterns
 

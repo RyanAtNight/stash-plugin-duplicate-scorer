@@ -14,8 +14,9 @@ This file gives agentic coding tools the repo-specific context needed to work sa
 ## Source Of Truth
 - Follow this file for repo-local guidance.
 - Also follow `CLAUDE.md` and `README.md` in this repository.
-- Dev source lives under `%USERPROFILE%\Projects\stash-duplicate-scorer`.
-- Runtime-only install target is `%USERPROFILE%\stash-config\plugins\DuplicateScorer` (no package-manager `manifest`).
+- The repository checkout is the development source of truth and may live in any directory.
+- Keep repository file references relative to the repository root; do not embed machine-specific absolute paths.
+- Runtime installs are separate from the checkout and contain no package-manager `manifest`.
 - There is no repo-local `.cursorrules` file.
 - There is no `.cursor/rules/` directory.
 - There is no `.github/copilot-instructions.md` file.
@@ -67,13 +68,15 @@ This file gives agentic coding tools the repo-specific context needed to work sa
 - Run `Clear All Tags` to clean up after testing.
 
 ## Environment Notes
-- Deploy is **runtime-only**: copy plugin files into `stash-config/plugins/DuplicateScorer` and call `reloadPlugins`.
-- Do **not** write a package-manager `manifest` for local dev installs (same pattern as Plugin Manager Enhanced).
-- After code changes, re-run `npm run deploy:local`.
-- `scripts/deploy-local.mjs` reads `api_key` from `%USERPROFILE%/stash-config/config.yml` (override with `STASH_CONFIG_DIR`).
-- GraphQL default is `http://localhost:9999` (override with `STASH_URL`).
+- Run development commands from the repository root.
+- For runtime verification, configure `STASH_CONFIG_DIR` for the target Stash configuration directory and `STASH_URL` for its server URL. Do not assume a local Stash instance exists.
+- Deploy is **runtime-only**: copy plugin files into `plugins/DuplicateScorer` under the configured Stash directory and call `reloadPlugins`.
+- Do **not** write a package-manager `manifest` for local dev installs.
+- After runtime code changes, deploy when a configured Stash test environment is available; otherwise report that runtime verification was unavailable.
+- `scripts/deploy-local.mjs` reads `api_key` from `config.yml` in the configured directory. Its fallback is a `stash-config` directory under the current user home; the server fallback is `http://localhost:9999`. These defaults may need overriding.
+- The deploy script currently invokes `powershell.exe` for its Windows notification step. On other platforms, copy the four runtime files into the target plugin directory, ensure `assets/` exists, and reload plugins through Stash.
 - Deploy removes a leftover package-managed copy at `plugins/local/DuplicateScorer` if present so Stash does not load two copies.
-- Do not symlink the Projects checkout into the plugins folder as the primary workflow.
+- Do not symlink the repository checkout into the plugins folder as the primary workflow.
 
 ## Editing Principles
 - Prefer the smallest correct change.
