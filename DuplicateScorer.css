@@ -279,3 +279,22 @@
 .ds-row-delete td {
   background: rgba(255, 107, 107, 0.05);
 }
+
+.ds-report-age {
+  margin: -4px 0 12px;
+  padding: 6px 12px;
+  border-left: 3px solid;
+  font-size: 13px;
+}
+
+.ds-report-saved {
+  border-color: #e9b949;
+  background: #e9b94912;
+  color: #e9d8a6;
+}
+
+.ds-report-fresh {
+  border-color: #51cf66;
+  background: #51cf6612;
+  color: #b2f2bb;
+}

@@ -67,7 +67,7 @@ Each factor is ratio-normalized within the duplicate group (`value / max`), mult
 - **Interface:** raw (JSON via stdin/stdout)
 - **Backend:** Python, uses `stashapi` library (bundled with Stash community plugins)
 - **API:** Stash GraphQL (findDuplicateScenes, sceneMerge, sceneUpdate, etc.)
-- **UI:** PluginApi page at `/plugin/DuplicateScorer` reading `assets/results.json`
+- **UI:** PluginApi page at `/duplicate-scorer` (old `/plugin/DuplicateScorer` redirects) reading `assets/results.json`
 - **Installed to:** `plugins/DuplicateScorer` under the configured Stash directory.
 
 ## Key API Patterns

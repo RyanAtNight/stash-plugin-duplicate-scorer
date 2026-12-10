@@ -2,7 +2,10 @@
   "use strict";
 
   var PLUGIN_ID = "DuplicateScorer";
-  var PLUGIN_ROUTE = "/plugin/" + PLUGIN_ID;
+  // Stash's server owns /plugin/<id>/..., so reloading the old page address
+  // returned a bare "404 page not found". This path is served by the web app.
+  var PLUGIN_ROUTE = "/duplicate-scorer";
+  var LEGACY_ROUTE = "/plugin/" + PLUGIN_ID;
   var RESULTS_URL = "/plugin/" + PLUGIN_ID + "/assets/results.json";
 
   var React = PluginApi.React;
@@ -76,6 +79,17 @@
     if (gb >= 1) return gb.toFixed(2) + " GB";
     var mb = bytes / (1024 * 1024);
     return mb.toFixed(1) + " MB";
+  }
+
+  function formatAge(timestamp, now) {
+    var then = new Date(timestamp).getTime();
+    if (!isFinite(then)) return "unknown age";
+    var minutes = Math.max(0, Math.floor(((now || Date.now()) - then) / 60000));
+    if (minutes < 1) return "just now";
+    if (minutes < 60) return minutes + (minutes === 1 ? " minute ago" : " minutes ago");
+    var hours = Math.floor(minutes / 60);
+    if (hours < 48) return hours + (hours === 1 ? " hour ago" : " hours ago");
+    return Math.floor(hours / 24) + " days ago";
   }
 
   function formatDuration(seconds) {
@@ -372,6 +386,14 @@
     var message = messageState[0];
     var setMessage = messageState[1];
 
+    var loadingState = useState(true);
+    var loading = loadingState[0];
+    var setLoading = loadingState[1];
+    // request_id of the report produced by a task watched on this page.
+    var freshState = useState(null);
+    var freshRequestId = freshState[0];
+    var setFreshRequestId = freshState[1];
+
     var timerRef = useRef(null);
     var mountedRef = useRef(false);
 
@@ -387,6 +409,9 @@
         })
         .catch(function (error) {
           if (mountedRef.current) setError("Could not load results: " + error.message);
+        })
+        .finally(function () {
+          if (mountedRef.current) setLoading(false);
         });
       if (pendingStart) {
         setRunning(true);
@@ -442,6 +467,7 @@
                 failures = 0;
                 if (data && data.request_id === job.requestId) {
                   setResults(data);
+                  setFreshRequestId(data.request_id);
                   finish();
                 } else if (++reportAttempts >= 5) {
                   finish(
@@ -615,11 +641,18 @@
         errorNotice,
         React.createElement(
           "p",
-          { className: "ds-empty" },
-          "No results yet. Click Dry Run to scan for duplicates.",
+          { className: "ds-empty", role: loading ? "status" : undefined },
+          loading
+            ? "Loading the last saved report…"
+            : "No results yet. Click Dry Run to scan for duplicates.",
         ),
       );
     }
+
+    var isFresh = !!freshRequestId && results.request_id === freshRequestId;
+    var reportAge = isFresh
+      ? "New report from the run you just started."
+      : "Saved report from an earlier run (" + formatAge(results.timestamp) + "). Click Dry Run for a new one.";
 
     // Filter groups
     var filteredGroups = results.groups;
@@ -670,6 +703,11 @@
           { className: "ds-timestamp" },
           new Date(results.timestamp).toLocaleString(),
         ),
+      ),
+      React.createElement(
+        "div",
+        { className: "ds-report-age " + (isFresh ? "ds-report-fresh" : "ds-report-saved") },
+        reportAge,
       ),
       React.createElement(
         "div",
@@ -749,6 +787,10 @@
   }
 
   PluginApi.register.route(PLUGIN_ROUTE, ResultsPage);
+  // Keep in-app links and history entries to the old address working.
+  PluginApi.register.route(LEGACY_ROUTE, function LegacyRedirect() {
+    return React.createElement(PluginApi.libraries.ReactRouterDOM.Redirect, { to: PLUGIN_ROUTE });
+  });
 
   PluginApi.patch.before("MainNavBar.UtilityItems", function (props) {
     var NavLink = PluginApi.libraries.ReactRouterDOM.NavLink;

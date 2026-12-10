@@ -52,6 +52,6 @@ DuplicateScorer is a Stash plugin for duplicate scene scoring, review, merge, an
 - Reuse `SCENE_FRAGMENT` for overlapping scene fields. Preserve scene-query pagination and batch bulk tag updates.
 - Metadata merges use additive unions for multi-value fields and fill-blank behavior for single-value fields; preserve play/o history before deletion.
 - The frontend uses plain JavaScript, `var`, function declarations, `PluginApi`, and `React.createElement`. Do not introduce a bundler, JSX, or TypeScript unless requested.
-- The UI route is `/plugin/DuplicateScorer`. The plugin ID comes from the `DuplicateScorer.yml` filename; task names, setting keys, and result JSON keys are shared backend/UI contracts.
+- The UI route is `/duplicate-scorer` (the old `/plugin/DuplicateScorer` redirects in-app; Stash's server answers 404 for it on reload). The plugin ID comes from the `DuplicateScorer.yml` filename; task names, setting keys, and result JSON keys are shared backend/UI contracts.
 - Losing scenes use `DupScorer:Delete`. Preserve the existing merge/delete protections.
 - Do not introduce or use Visage in this project.

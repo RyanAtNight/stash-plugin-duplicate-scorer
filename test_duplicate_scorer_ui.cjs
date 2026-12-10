@@ -19,6 +19,8 @@ function pageHarness(options = {}) {
   const requests = [];
   const patches = [];
   const patchCallbacks = {};
+  const routes = {};
+  let reportFetches = 0;
   const React = {
     Children: { toArray: children => children == null ? [] : Array.isArray(children) ? children : [children] },
     createElement: (type, props, ...children) => ({ type, props: props || {}, children }),
@@ -38,7 +40,7 @@ function pageHarness(options = {}) {
     },
   };
   const context = {
-    PluginApi: { React, components: { Setting: "Setting" }, register: { route: (_, component) => { Page = component; } }, patch: { before: (name, callback) => { patches.push(name); patchCallbacks[name] = callback; } } },
+    PluginApi: { React, components: { Setting: "Setting" }, libraries: { ReactRouterDOM: { Redirect: "Redirect", NavLink: "NavLink" } }, register: { route: (path, component) => { routes[path] = component; if (path === "/duplicate-scorer") Page = component; } }, patch: { before: (name, callback) => { patches.push(name); patchCallbacks[name] = callback; } } },
     sessionStorage: { getItem: () => null, setItem() {}, removeItem() {} },
     document: { querySelectorAll: () => [], body: {} },
     window: { addEventListener() {}, location: { href: "http://localhost:9999/plugin/DuplicateScorer" } },
@@ -49,6 +51,7 @@ function pageHarness(options = {}) {
     clearTimeout(id) { timers.delete(id); },
     fetch: async (url, init) => {
       if (url.startsWith("/plugin/")) {
+        if (options.reportPending && reportFetches++ === 0) return new Promise(() => {});
         if (options.reportError && requestId) throw new Error("Report unavailable");
         return { ok: true, json: async () => report };
       }
@@ -78,13 +81,14 @@ function pageHarness(options = {}) {
   }
   async function settle() { await new Promise(resolve => setImmediate(resolve)); render(); }
   return {
-    requests, patches, patchCallbacks, options,
+    requests, patches, patchCallbacks, options, routes,
     coverURL: cover => context.testCoverURL(cover),
     async selectMethod(value) {
       const select = walk(tree, node => node.type === "select" && node.props["aria-label"] === "Dry run matching method");
       select.props.onChange({ target: { value } });
       await settle();
     },
+    mountWithoutSettling() { render(); effects.splice(0).forEach(effect => { cleanup = effect(); }); render(); },
     async mount() { render(); effects.splice(0).forEach(effect => { cleanup = effect(); }); await settle(); },
     unmount() { cleanup(); hooks = []; },
     async click(label) {
@@ -245,4 +249,30 @@ test("metadata preview starts the metadata dry run without tagging", async () =>
   await page.click("Dry Run");
   assert.equal(page.requests[0].variables.args.mode, "dry_run_metadata");
   assert.equal(page.requests[0].variables.task_name, "Dry Run Report (metadata)");
+});
+
+test("the page waits for the saved report instead of saying there are no results", () => {
+  const page = pageHarness({ reportPending: true });
+  page.mountWithoutSettling();
+  assert.match(page.text(), /Loading the last saved report/);
+  assert.doesNotMatch(page.text(), /No results yet/);
+});
+
+test("an earlier saved report is labelled with its age until a new run replaces it", async () => {
+  const page = pageHarness({ report: { groups: [], weights: {}, timestamp: "2026-01-01T00:00:00Z", total_groups: 0, request_id: "old-run" } });
+  await page.mount();
+  assert.match(page.text(), /Saved report from an earlier run \(\d+ days ago\)/);
+  await page.click("Dry Run");
+  assert.match(page.text(), /New report from the run you just started/);
+  assert.doesNotMatch(page.text(), /Saved report from an earlier run/);
+});
+
+test("the page has an address that survives a reload, and the old one redirects", () => {
+  const page = pageHarness();
+  assert.ok(page.routes["/duplicate-scorer"]);
+  const redirect = page.routes["/plugin/DuplicateScorer"]();
+  assert.equal(redirect.type, "Redirect");
+  assert.equal(redirect.props.to, "/duplicate-scorer");
+  const nav = page.patchCallbacks["MainNavBar.UtilityItems"]({ children: [] })[0];
+  assert.equal(nav.children.children[1].props.to, "/duplicate-scorer");
 });
