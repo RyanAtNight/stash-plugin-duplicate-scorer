@@ -478,7 +478,9 @@ def find_duplicates_metadata(stash, settings):
     # Anchor each non-overlapping group to its shortest duration. Adjacent-pair
     # matching alone would allow a chain to exceed the configured threshold.
     duplicate_groups = []
-    for key, scenes in groups_map.items():
+    for scenes in groups_map.values():
+        if len(scenes) < 2:
+            continue
         valid_scenes = [scene for scene in scenes
                         if math.isfinite(_scene_duration(scene)) and _scene_duration(scene) > 0]
         ordered = sorted(valid_scenes, key=lambda scene: (_scene_duration(scene), str(scene["id"])))

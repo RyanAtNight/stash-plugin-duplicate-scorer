@@ -209,6 +209,23 @@ class DuplicateScorerMergePlanTests(unittest.TestCase):
 
 
 class DuplicateScorerMetadataGroupingTests(unittest.TestCase):
+    def test_unique_title_date_pairs_skip_duration_checks_across_pages(self):
+        rows = [{"id": str(i), "title": f"Title {i}", "date": "2026-01-01",
+                 "files": [{"duration": 60}]} for i in range(100)]
+        other_date = dict(rows[0], id="100", date="2026-01-02")
+        match = dict(rows[0], id="101", title="  TITLE 0 ")
+        stash = Mock()
+        stash.call_GQL.side_effect = [
+            {"findScenes": {"count": 102, "scenes": page}}
+            for page in (rows, [other_date, match])
+        ]
+        with patch.object(duplicate_scorer, "_scene_duration",
+                          wraps=duplicate_scorer._scene_duration) as duration:
+            groups = duplicate_scorer.find_duplicates_metadata(
+                stash, {"metadata_duration_threshold": 15, "min_title_length": 3})
+        self.assertEqual(groups, [[rows[0], match]])
+        self.assertEqual({call.args[0]["id"] for call in duration.call_args_list}, {"0", "101"})
+
     def groups(self, durations):
         scenes = [make_scene(str(i), 1920, 1080, "h264", 8, 30, duration,
                              title="Same title", date="2026-01-01")
